@@ -1,0 +1,146 @@
+package com.example.vybz.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.vybz.data.SpotifyRepository
+import com.example.vybz.model.Playlist
+import com.example.vybz.model.Track
+import com.example.vybz.network.ApiResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class VibeUiState(
+    val selectedVibe: String = "Foco",
+    val selectedSubVibe: String = "Deep Focus",
+    val isLoading: Boolean = false,
+    val statusMessage: String? = null,
+    val createdPlaylist: Playlist? = null,
+    val error: String? = null,
+    val tokenExpired: Boolean = false
+)
+
+class VibePlaylistViewModel(
+    private val repository: SpotifyRepository = SpotifyRepository()
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(VibeUiState())
+    val uiState: StateFlow<VibeUiState> = _uiState.asStateFlow()
+
+    fun selectVibe(vibe: String, subVibe: String = getDefaultSubVibe(vibe)) {
+        _uiState.update { it.copy(selectedVibe = vibe, selectedSubVibe = subVibe, error = null, createdPlaylist = null) }
+    }
+
+    private fun getDefaultSubVibe(vibe: String): String {
+        return when (vibe) {
+            "Foco" -> "Deep Focus"
+            "Treino" -> "Cardio Beast"
+            "Chill" -> "Lo-Fi Beats"
+            "Festa" -> "Club Hits"
+            else -> "Vibes"
+        }
+    }
+
+    fun generateVibePlaylist(accessToken: String) {
+        val vibe = _uiState.value.selectedVibe
+        val subVibe = _uiState.value.selectedSubVibe
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, statusMessage = "A analisar os teus géneros e artistas favoritos...", error = null, createdPlaylist = null) }
+
+            // 1. Get Top Artists to extract rich preferences
+            when (val artistsResult = repository.getTopArtists(accessToken)) {
+                is ApiResult.TokenExpired -> {
+                    _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
+                    return@launch
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, error = artistsResult.message) }
+                    return@launch
+                }
+                is ApiResult.Success -> {
+                    val artists = artistsResult.data.items
+                    val topArtistNames = artists.take(3).map { it.name }
+                    val topGenres = artists.flatMap { it.genres }.distinct().take(3)
+
+                    _uiState.update { it.copy(statusMessage = "A cruzar '$subVibe' com os teus gostos musicais...") }
+
+                    // 2. Build intelligent multi-queries respecting limit=10 per search call
+                    val searchQueries = mutableListOf<String>()
+                    searchQueries.add("$vibe $subVibe")
+                    topGenres.forEach { genre ->
+                        searchQueries.add("$genre $vibe")
+                    }
+                    topArtistNames.forEach { artist ->
+                        searchQueries.add("$artist $vibe")
+                    }
+                    searchQueries.add("$subVibe instrumental")
+                    searchQueries.add("$vibe hits 2026")
+
+                    val collectedTracks = mutableListOf<Track>()
+                    for (q in searchQueries.distinct()) {
+                        when (val searchResult = repository.searchTracks(accessToken, q)) {
+                            is ApiResult.TokenExpired -> {
+                                _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
+                                return@launch
+                            }
+                            is ApiResult.Error -> {
+                                // Continue with other queries resiliently
+                            }
+                            is ApiResult.Success -> {
+                                collectedTracks.addAll(searchResult.data.tracks.items)
+                            }
+                        }
+                    }
+
+                    val uniqueTracks = collectedTracks.distinctBy { it.id }.take(28)
+                    if (uniqueTracks.isEmpty()) {
+                        _uiState.update { it.copy(isLoading = false, error = "Não foram encontradas faixas compatíveis para esta Vibe.") }
+                        return@launch
+                    }
+
+                    _uiState.update { it.copy(statusMessage = "A criar playlist '$vibe - $subVibe'...") }
+
+                    // 3. Create playlist
+                    when (val createResult = repository.createPlaylist(accessToken, name = "$vibe ($subVibe) Vybz", description = "Playlist inteligente gerada pelo Vybz combinando $vibe e as tuas preferências.")) {
+                        is ApiResult.TokenExpired -> {
+                            _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
+                            return@launch
+                        }
+                        is ApiResult.Error -> {
+                            _uiState.update { it.copy(isLoading = false, error = createResult.message) }
+                            return@launch
+                        }
+                        is ApiResult.Success -> {
+                            val playlist = createResult.data
+                            _uiState.update { it.copy(statusMessage = "A adicionar ${uniqueTracks.size} faixas selecionadas...") }
+
+                            // 4. Add tracks to playlist
+                            val uris = uniqueTracks.map { it.uri }
+                            when (val addResult = repository.addTracksToPlaylist(accessToken, playlist.id, uris)) {
+                                is ApiResult.TokenExpired -> {
+                                    _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
+                                    return@launch
+                                }
+                                is ApiResult.Error -> {
+                                    _uiState.update { it.copy(isLoading = false, error = addResult.message) }
+                                    return@launch
+                                }
+                                is ApiResult.Success -> {
+                                    _uiState.update {
+                                        it.copy(
+                                            isLoading = false,
+                                            statusMessage = "Playlist criada com sucesso!",
+                                            createdPlaylist = playlist
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

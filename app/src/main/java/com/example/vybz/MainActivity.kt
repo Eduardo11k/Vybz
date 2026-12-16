@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private val authClient by lazy { SpotifyAuthClient(this) }
     private var uiState by mutableStateOf(AuthUiState())
     private var accessToken: String? = null
+    private var currentScreen by mutableStateOf("vibe")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,11 +80,38 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     containerColor = Night
                 ) { padding ->
-                    SpotifyLoginScreen(
-                        state = uiState,
-                        onLogin = ::startSpotifyLogin,
-                        modifier = Modifier.padding(padding)
-                    )
+                    val logoutAction: () -> Unit = {
+                        accessToken = null
+                        currentScreen = "vibe"
+                        uiState = AuthUiState()
+                        authClient.clearPendingAuth()
+                    }
+
+                    if (uiState.isConnected && accessToken != null) {
+                        if (currentScreen == "wrapped") {
+                            com.example.vybz.ui.WrappedCardScreen(
+                                accessToken = accessToken!!,
+                                onBack = { currentScreen = "vibe" },
+                                onLogout = logoutAction,
+                                onReauthRequired = logoutAction,
+                                modifier = Modifier.padding(padding)
+                            )
+                        } else {
+                            com.example.vybz.ui.VibePlaylistScreen(
+                                accessToken = accessToken!!,
+                                onNavigateToWrapped = { currentScreen = "wrapped" },
+                                onLogout = logoutAction,
+                                onReauthRequired = logoutAction,
+                                modifier = Modifier.padding(padding)
+                            )
+                        }
+                    } else {
+                        SpotifyLoginScreen(
+                            state = uiState,
+                            onLogin = ::startSpotifyLogin,
+                            modifier = Modifier.padding(padding)
+                        )
+                    }
                 }
             }
         }
@@ -289,25 +317,30 @@ private fun MusicMark(modifier: Modifier = Modifier) {
             color = Color(0x181ED760),
             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x553BD979))
         ) {}
-        Canvas(Modifier.size(62.dp)) {
-            val barXs = listOf(5f, 14f, 23f, 32f)
-            val heights = listOf(17f, 34f, 47f, 28f)
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val scaleX = w / 64f
+            val scaleY = h / 64f
+
+            val barXs = listOf(10f * scaleX, 20f * scaleX, 30f * scaleX, 40f * scaleX)
+            val heights = listOf(20f * scaleY, 36f * scaleY, 50f * scaleY, 32f * scaleY)
             barXs.forEachIndexed { index, x ->
                 drawLine(
                     color = if (index < 2) SpotifyGreen else Violet,
-                    start = Offset(x, (size.height - heights[index]) / 2),
-                    end = Offset(x, (size.height + heights[index]) / 2),
-                    strokeWidth = 4f,
+                    start = Offset(x, (h - heights[index]) / 2),
+                    end = Offset(x, (h + heights[index]) / 2),
+                    strokeWidth = 4.5f * scaleX,
                     cap = StrokeCap.Round
                 )
             }
             val triangle = Path().apply {
-                moveTo(43f, 17f)
-                lineTo(43f, 45f)
-                lineTo(61f, 31f)
+                moveTo(48f * scaleX, 18f * scaleY)
+                lineTo(48f * scaleX, 46f * scaleY)
+                lineTo(60f * scaleX, 32f * scaleY)
                 close()
             }
-            drawPath(triangle, color = Color.White, style = Stroke(width = 3f))
+            drawPath(triangle, color = Color.White, style = Stroke(width = 3.5f * scaleX))
         }
     }
 }
