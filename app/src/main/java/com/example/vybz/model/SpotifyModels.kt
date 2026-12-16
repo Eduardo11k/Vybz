@@ -1,0 +1,48 @@
+package com.example.vybz.model
+
+import com.google.gson.annotations.SerializedName
+
+data class TopArtistsResponse(
+    @SerializedName("items") val items: List<Artist>
+)
+
+data class Artist(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("genres") val genres: List<String>
+)
+
+data class TrackSearchResponse(
+    @SerializedName("tracks") val tracks: TrackPaging
+)
+
+data class TrackPaging(
+    @SerializedName("items") val items: List<Track>
+)
+
+data class Track(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("uri") val uri: String,
+    @SerializedName("artists") val artists: List<Artist>
+)
+
+data class CreatePlaylistRequest(
+    @SerializedName("name") val name: String,
+    @SerializedName("description") val description: String,
+    @SerializedName("public") val public: Boolean
+)
+
+data class Playlist(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("uri") val uri: String
+)
+
+data class AddItemsRequest(
+    @SerializedName("uris") val uris: List<String>
+)
+
+data class SnapshotResponse(
+    @SerializedName("snapshot_id") val snapshotId: String
+)
