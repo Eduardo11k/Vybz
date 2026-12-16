@@ -18,7 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.vybz.data.SpotifyRepository
 import com.example.vybz.viewmodel.WrappedCardViewModel
+import com.example.vybz.viewmodel.WrappedCardViewModelFactory
 import java.io.File
 import java.io.FileOutputStream
 
@@ -29,8 +32,8 @@ private val PinkAccent = Color(0xFFE783B9)
 
 @Composable
 fun WrappedCardScreen(
-    accessToken: String,
-    viewModel: WrappedCardViewModel = remember { WrappedCardViewModel() },
+    repository: SpotifyRepository,
+    viewModel: WrappedCardViewModel = viewModel(factory = WrappedCardViewModelFactory(repository)),
     onBack: () -> Unit,
     onLogout: () -> Unit = {},
     onReauthRequired: () -> Unit,
@@ -40,7 +43,7 @@ fun WrappedCardScreen(
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
-        viewModel.loadWrappedData(accessToken)
+        viewModel.loadWrappedData()
     }
 
     LaunchedEffect(uiState.tokenExpired) {
@@ -156,7 +159,6 @@ fun WrappedCardScreen(
 
                 Button(
                     onClick = {
-                        // Generate shared PNG Intent
                         runCatching {
                             val bitmap = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
                             val canvas = android.graphics.Canvas(bitmap)

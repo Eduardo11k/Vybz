@@ -57,6 +57,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.example.vybz.data.AuthTokenStorage
+import com.example.vybz.data.SpotifyRepository
 import com.example.vybz.ui.theme.VybzTheme
 import kotlinx.coroutines.launch
 
@@ -67,13 +69,23 @@ private val Aqua = Color(0xFF47D6CF)
 
 class MainActivity : ComponentActivity() {
     private val authClient by lazy { SpotifyAuthClient(this) }
+    private val tokenStorage by lazy { AuthTokenStorage(this) }
+    private val repository by lazy { SpotifyRepository(tokenStorage) }
     private var uiState by mutableStateOf(AuthUiState())
-    private var accessToken: String? = null
     private var currentScreen by mutableStateOf("vibe")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        lifecycleScope.launch {
+            val token = tokenStorage.accessToken()
+            val expired = tokenStorage.isAccessTokenExpired()
+            if (token != null && !expired) {
+                uiState = AuthUiState(isConnected = true)
+            }
+        }
+
         setContent {
             VybzTheme {
                 Scaffold(
@@ -81,16 +93,16 @@ class MainActivity : ComponentActivity() {
                     containerColor = Night
                 ) { padding ->
                     val logoutAction: () -> Unit = {
-                        accessToken = null
+                        lifecycleScope.launch { tokenStorage.clear() }
                         currentScreen = "vibe"
                         uiState = AuthUiState()
                         authClient.clearPendingAuth()
                     }
 
-                    if (uiState.isConnected && accessToken != null) {
+                    if (uiState.isConnected) {
                         if (currentScreen == "wrapped") {
                             com.example.vybz.ui.WrappedCardScreen(
-                                accessToken = accessToken!!,
+                                repository = repository,
                                 onBack = { currentScreen = "vibe" },
                                 onLogout = logoutAction,
                                 onReauthRequired = logoutAction,
@@ -98,7 +110,7 @@ class MainActivity : ComponentActivity() {
                             )
                         } else {
                             com.example.vybz.ui.VibePlaylistScreen(
-                                accessToken = accessToken!!,
+                                repository = repository,
                                 onNavigateToWrapped = { currentScreen = "wrapped" },
                                 onLogout = logoutAction,
                                 onReauthRequired = logoutAction,
@@ -156,7 +168,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             runCatching { authClient.exchangeCode(code, state) }
                 .onSuccess { token ->
-                    accessToken = token.accessToken
+                    val expiresAt = System.currentTimeMillis() + (token.expiresInSeconds * 1000)
+                    tokenStorage.saveSession(token.accessToken, token.refreshToken, expiresAt)
                     uiState = AuthUiState(isConnected = true)
                 }
                 .onFailure { exception ->

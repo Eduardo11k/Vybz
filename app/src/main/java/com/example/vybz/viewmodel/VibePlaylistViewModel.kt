@@ -1,6 +1,7 @@
 package com.example.vybz.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.vybz.data.SpotifyRepository
 import com.example.vybz.model.Playlist
@@ -23,7 +24,7 @@ data class VibeUiState(
 )
 
 class VibePlaylistViewModel(
-    private val repository: SpotifyRepository = SpotifyRepository()
+    private val repository: SpotifyRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VibeUiState())
@@ -43,14 +44,14 @@ class VibePlaylistViewModel(
         }
     }
 
-    fun generateVibePlaylist(accessToken: String) {
+    fun generateVibePlaylist() {
         val vibe = _uiState.value.selectedVibe
         val subVibe = _uiState.value.selectedSubVibe
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, statusMessage = "A analisar os teus géneros e artistas favoritos...", error = null, createdPlaylist = null) }
 
             // 1. Get Top Artists to extract rich preferences
-            when (val artistsResult = repository.getTopArtists(accessToken)) {
+            when (val artistsResult = repository.getTopArtists()) {
                 is ApiResult.TokenExpired -> {
                     _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
                     return@launch
@@ -80,7 +81,7 @@ class VibePlaylistViewModel(
 
                     val collectedTracks = mutableListOf<Track>()
                     for (q in searchQueries.distinct()) {
-                        when (val searchResult = repository.searchTracks(accessToken, q)) {
+                        when (val searchResult = repository.searchTracks(q)) {
                             is ApiResult.TokenExpired -> {
                                 _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
                                 return@launch
@@ -103,7 +104,7 @@ class VibePlaylistViewModel(
                     _uiState.update { it.copy(statusMessage = "A criar playlist '$vibe - $subVibe'...") }
 
                     // 3. Create playlist
-                    when (val createResult = repository.createPlaylist(accessToken, name = "$vibe ($subVibe) Vybz", description = "Playlist inteligente gerada pelo Vybz combinando $vibe e as tuas preferências.")) {
+                    when (val createResult = repository.createPlaylist(name = "$vibe ($subVibe) Vybz", description = "Playlist inteligente gerada pelo Vybz combinando $vibe e as tuas preferências.")) {
                         is ApiResult.TokenExpired -> {
                             _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
                             return@launch
@@ -118,7 +119,7 @@ class VibePlaylistViewModel(
 
                             // 4. Add tracks to playlist
                             val uris = uniqueTracks.map { it.uri }
-                            when (val addResult = repository.addTracksToPlaylist(accessToken, playlist.id, uris)) {
+                            when (val addResult = repository.addTracksToPlaylist(playlist.id, uris)) {
                                 is ApiResult.TokenExpired -> {
                                     _uiState.update { it.copy(isLoading = false, tokenExpired = true) }
                                     return@launch
@@ -142,5 +143,17 @@ class VibePlaylistViewModel(
                 }
             }
         }
+    }
+}
+
+class VibePlaylistViewModelFactory(
+    private val repository: SpotifyRepository
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(VibePlaylistViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return VibePlaylistViewModel(repository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

@@ -30,7 +30,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.vybz.data.SpotifyRepository
 import com.example.vybz.viewmodel.VibePlaylistViewModel
+import com.example.vybz.viewmodel.VibePlaylistViewModelFactory
 
 private val Night = Color(0xFF090B0E)
 private val SpotifyGreen = Color(0xFF1ED760)
@@ -40,8 +43,8 @@ private val PinkAccent = Color(0xFFE783B9)
 
 @Composable
 fun VibePlaylistScreen(
-    accessToken: String,
-    viewModel: VibePlaylistViewModel = remember { VibePlaylistViewModel() },
+    repository: SpotifyRepository,
+    viewModel: VibePlaylistViewModel = viewModel(factory = VibePlaylistViewModelFactory(repository)),
     onNavigateToWrapped: () -> Unit = {},
     onLogout: () -> Unit = {},
     onReauthRequired: () -> Unit,
@@ -273,7 +276,7 @@ fun VibePlaylistScreen(
                 }
             } else {
                 Button(
-                    onClick = { viewModel.generateVibePlaylist(accessToken) },
+                    onClick = { viewModel.generateVibePlaylist() },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = SpotifyGreen, contentColor = Color(0xFF07130B))
