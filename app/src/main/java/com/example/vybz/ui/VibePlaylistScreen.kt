@@ -128,16 +128,18 @@ fun VibePlaylistScreen(
                     Button(
                         onClick = onNavigateToWrapped,
                         shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF171B20))
                     ) {
-                        Text("Wrapped", color = SpotifyGreen, fontWeight = FontWeight.Bold)
+                        Text("Wrapped", color = SpotifyGreen, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                     Button(
                         onClick = onLogout,
                         shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A1519))
                     ) {
-                        Text("Sair", color = Color(0xFFFF8585), fontWeight = FontWeight.Bold)
+                        Text("Sair", color = Color(0xFFFF8585), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }

@@ -24,7 +24,7 @@ data class VibeUiState(
 )
 
 class VibePlaylistViewModel(
-    private val repository: SpotifyRepository
+    private val repository: SpotifyRepository = SpotifyRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VibeUiState())

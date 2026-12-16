@@ -15,13 +15,16 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 class SpotifyRepository(
-    tokenStorage: AuthTokenStorage,
+    tokenStorage: AuthTokenStorage? = null,
     private val apiService: SpotifyApiService = Retrofit.Builder()
         .baseUrl("https://api.spotify.com/")
         .client(
-            OkHttpClient.Builder()
-                .addInterceptor(AuthInterceptor(tokenStorage))
-                .build()
+            OkHttpClient.Builder().let { builder ->
+                if (tokenStorage != null) {
+                    builder.addInterceptor(AuthInterceptor(tokenStorage))
+                }
+                builder.build()
+            }
         )
         .addConverterFactory(GsonConverterFactory.create())
         .build()

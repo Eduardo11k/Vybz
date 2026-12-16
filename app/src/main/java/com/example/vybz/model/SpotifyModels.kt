@@ -6,10 +6,17 @@ data class TopArtistsResponse(
     @SerializedName("items") val items: List<Artist>
 )
 
+data class ImageObject(
+    @SerializedName("url") val url: String,
+    @SerializedName("height") val height: Int?,
+    @SerializedName("width") val width: Int?
+)
+
 data class Artist(
     @SerializedName("id") val id: String,
     @SerializedName("name") val name: String,
-    @SerializedName("genres") val genres: List<String>
+    @SerializedName("genres") val genres: List<String>,
+    @SerializedName("images") val images: List<ImageObject>?
 )
 
 data class TrackSearchResponse(

@@ -1,10 +1,10 @@
 package com.example.vybz.ui
 
 import android.content.Intent
-import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,31 +13,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.example.vybz.data.SpotifyRepository
 import com.example.vybz.viewmodel.WrappedCardViewModel
 import com.example.vybz.viewmodel.WrappedCardViewModelFactory
-import java.io.File
-import java.io.FileOutputStream
+import com.example.vybz.viewmodel.WrappedTheme
 
-private val Night = Color(0xFF090B0E)
-private val SpotifyGreen = Color(0xFF1ED760)
-private val Violet = Color(0xFFB56BFF)
-private val PinkAccent = Color(0xFFE783B9)
+data class ThemePalette(
+    val bg: Color,
+    val cardBg: Color,
+    val accent: Color,
+    val secondary: Color,
+    val border: Brush
+)
 
 @Composable
 fun WrappedCardScreen(
     repository: SpotifyRepository,
+    modifier: Modifier = Modifier,
     viewModel: WrappedCardViewModel = viewModel(factory = WrappedCardViewModelFactory(repository)),
     onBack: () -> Unit,
     onLogout: () -> Unit = {},
-    onReauthRequired: () -> Unit,
-    modifier: Modifier = Modifier
+    onReauthRequired: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -52,13 +55,38 @@ fun WrappedCardScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Night)) {
+    val palette = when (uiState.selectedTheme) {
+        WrappedTheme.CYBERPUNK -> ThemePalette(
+            bg = Color(0xFF0B0715),
+            cardBg = Color(0xFF151028),
+            accent = Color(0xFF00FF66),
+            secondary = Color(0xFFFF007F),
+            border = Brush.linearGradient(listOf(Color(0xFFFF007F), Color(0xFF00FF66), Color(0xFF00E5FF)))
+        )
+        WrappedTheme.PASTEL -> ThemePalette(
+            bg = Color(0xFF121215),
+            cardBg = Color(0xFF1E1E24),
+            accent = Color(0xFFA8E6CF),
+            secondary = Color(0xFFFFD3B6),
+            border = Brush.linearGradient(listOf(Color(0xFFA8E6CF), Color(0xFFFFD3B6), Color(0xFFD4A5A5)))
+        )
+        WrappedTheme.VINYL -> ThemePalette(
+            bg = Color(0xFF141210),
+            cardBg = Color(0xFF211D1A),
+            accent = Color(0xFFFFB703),
+            secondary = Color(0xFFFB8500),
+            border = Brush.linearGradient(listOf(Color(0xFFFFB703), Color(0xFFFB8500), Color(0xFFD4A5A5)))
+        )
+    }
+
+    Box(modifier = modifier.fillMaxSize().background(palette.bg)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Top Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -66,36 +94,85 @@ fun WrappedCardScreen(
             ) {
                 Button(
                     onClick = onBack,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF171B20))
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.cardBg)
                 ) {
-                    Text("← Voltar", color = Color.White)
+                    Text("← Voltar", color = Color.White, maxLines = 1, softWrap = false)
                 }
                 Text(
-                    "Vybz Wrapped",
-                    color = SpotifyGreen,
-                    style = MaterialTheme.typography.titleMedium,
+                    "Wrapped Studio",
+                    color = palette.accent,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Button(
                     onClick = onLogout,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A1519))
                 ) {
-                    Text("Sair", color = Color(0xFFFF8585), fontWeight = FontWeight.Bold)
+                    Text("Sair", color = Color(0xFFFF8585), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+
+            // Theme Selector Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                WrappedTheme.entries.forEach { theme ->
+                    val isSelected = uiState.selectedTheme == theme
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { viewModel.selectTheme(theme) },
+                        color = if (isSelected) palette.accent.copy(alpha = 0.25f) else palette.cardBg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) palette.accent else Color.White.copy(alpha = 0.15f))
+                    ) {
+                        Text(
+                            text = theme.displayName,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = if (isSelected) palette.accent else Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Custom Title Text Field
+            OutlinedTextField(
+                value = uiState.customTitle,
+                onValueChange = { viewModel.updateCustomTitle(it) },
+                label = { Text("Título / Vibe Personalizada", color = Color.Gray) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = palette.accent,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                ),
+                shape = RoundedCornerShape(14.dp)
+            )
+
+            Spacer(Modifier.height(12.dp))
 
             if (uiState.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = SpotifyGreen)
+                    CircularProgressIndicator(color = palette.accent)
                 }
             } else {
                 // Wrapped Card Preview
                 Card(
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF13171D)),
-                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Brush.linearGradient(listOf(Violet, SpotifyGreen, PinkAccent))),
+                    colors = CardDefaults.cardColors(containerColor = palette.cardBg),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, palette.border),
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
@@ -108,7 +185,7 @@ fun WrappedCardScreen(
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("VYBZ RECENT WRAPPED", color = SpotifyGreen, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
+                            Text(uiState.customTitle.uppercase(), color = palette.accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
                             Spacer(Modifier.height(4.dp))
                             Text("Os teus Top Artistas", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                         }
@@ -122,22 +199,38 @@ fun WrappedCardScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFF1A2129))
+                                        .background(palette.bg)
                                         .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
                                         "#${index + 1}",
-                                        color = SpotifyGreen,
+                                        color = palette.accent,
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleMedium
                                     )
-                                    Spacer(Modifier.width(16.dp))
+                                    Spacer(Modifier.width(12.dp))
+
+                                    val imageUrl = artist.images?.firstOrNull()?.url
+                                    if (imageUrl != null) {
+                                        AsyncImage(
+                                            model = imageUrl,
+                                            contentDescription = artist.name,
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.cardBg),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                    }
+
                                     Text(
                                         artist.name,
                                         color = Color.White,
                                         fontWeight = FontWeight.SemiBold,
-                                        style = MaterialTheme.typography.bodyLarge
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
@@ -151,59 +244,30 @@ fun WrappedCardScreen(
                             }
                         }
 
-                        Text("Partilhe nas suas Redes Sociais ♫", color = Color(0xFFAFB5BC), style = MaterialTheme.typography.labelSmall)
+                        Text("Partilhe nas suas Redes Sociais ♫", color = palette.secondary, style = MaterialTheme.typography.labelSmall)
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
 
                 Button(
                     onClick = {
-                        runCatching {
-                            val bitmap = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
-                            val canvas = android.graphics.Canvas(bitmap)
-                            canvas.drawColor(android.graphics.Color.parseColor("#090B0E"))
-                            val paint = android.graphics.Paint().apply {
-                                color = android.graphics.Color.WHITE
-                                textSize = 64f
-                                isAntiAlias = true
-                                typeface = android.graphics.Typeface.DEFAULT_BOLD
-                            }
-                            canvas.drawText("Vybz Wrapped 2026", 80f, 160f, paint)
-                            paint.textSize = 42f
-                            paint.color = android.graphics.Color.parseColor("#1ED760")
-                            canvas.drawText("Os meus Top Artistas:", 80f, 250f, paint)
-
-                            paint.textSize = 48f
-                            paint.color = android.graphics.Color.WHITE
-                            uiState.topArtists.forEachIndexed { idx, artist ->
-                                canvas.drawText("${idx + 1}. ${artist.name}", 80f, (380 + idx * 110).toFloat(), paint)
-                            }
-
-                            val cachePath = File(context.cacheDir, "images")
-                            cachePath.mkdirs()
-                            val stream = FileOutputStream(File(cachePath, "wrapped_card.png"))
-                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-                            stream.close()
-
-                            val imagePath = File(context.cacheDir, "images/wrapped_card.png")
-                            val imageUri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", imagePath)
-
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "image/png"
-                                putExtra(Intent.EXTRA_STREAM, imageUri)
-                                putExtra(Intent.EXTRA_TEXT, "Confere o meu Vybz Wrapped no Spotify! ♫")
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
+                        viewModel.shareWrappedCard(context) { shareIntent ->
                             context.startActivity(Intent.createChooser(shareIntent, "Partilhar Vybz Wrapped via"))
                         }
                     },
-                    enabled = uiState.topArtists.isNotEmpty(),
+                    enabled = uiState.topArtists.isNotEmpty() && !uiState.isSharing,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SpotifyGreen, contentColor = Color(0xFF07130B))
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color.Black)
                 ) {
-                    Text("Partilhar Cartão (WhatsApp / Instagram)", fontWeight = FontWeight.Bold)
+                    if (uiState.isSharing) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.Black, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(uiState.shareStatusMessage ?: "A gerar imagem...", fontWeight = FontWeight.Bold)
+                    } else {
+                        Text("Partilhar a vibe nos stories", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 
