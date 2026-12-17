@@ -14,14 +14,19 @@ import java.security.SecureRandom
 import androidx.core.content.edit
 import androidx.core.net.toUri
 
-internal data class SpotifyToken(
+data class SpotifyToken(
     val accessToken: String,
     val refreshToken: String?,
     val expiresInSeconds: Long,
     val scope: String
 )
 
-internal class SpotifyAuthClient(context: Context) {
+class SpotifyTokenRefreshException(
+    val oauthError: String?,
+    message: String
+) : Exception(message)
+
+class SpotifyAuthClient(context: Context) {
     private val clientId = context.getString(R.string.spotify_client_id)
     val isConfigured: Boolean get() = clientId != CLIENT_ID_PLACEHOLDER
     private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -54,7 +59,7 @@ internal class SpotifyAuthClient(context: Context) {
         val verifier = preferences.getString(KEY_VERIFIER, null)
         if (expectedState == null || verifier == null || returnedState != expectedState) {
             clearPendingAuth()
-            error("A validação de segurança do login falhou. Tente novamente.")
+            error("Login security validation failed. Please try again.")
         }
 
         val form = mapOf(
@@ -81,13 +86,55 @@ internal class SpotifyAuthClient(context: Context) {
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (status !in 200..299) {
                 val message = runCatching { JSONObject(response).optString("error_description") }.getOrNull()
-                error(message?.takeIf(String::isNotBlank) ?: "Spotify rejeitou a troca do código (HTTP $status).")
+                error(message?.takeIf(String::isNotBlank) ?: "Spotify rejected code exchange (HTTP $status).")
             }
             val json = JSONObject(response)
             clearPendingAuth()
             SpotifyToken(
                 accessToken = json.getString("access_token"),
                 refreshToken = json.optString("refresh_token").takeIf(String::isNotBlank),
+                expiresInSeconds = json.optLong("expires_in"),
+                scope = json.optString("scope")
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun refreshAccessToken(refreshToken: String): SpotifyToken = withContext(Dispatchers.IO) {
+        val form = mapOf(
+            "grant_type" to "refresh_token",
+            "refresh_token" to refreshToken,
+            "client_id" to clientId
+        ).entries.joinToString("&") { (key, value) ->
+            "${urlEncode(key)}=${urlEncode(value)}"
+        }
+
+        val connection = (URL(TOKEN_ENDPOINT).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 15_000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        }
+        try {
+            connection.outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val errorObj = runCatching { JSONObject(response) }.getOrNull()
+                val oauthError = errorObj?.optString("error")
+                val errorMessage = errorObj?.optString("error_description")
+                throw SpotifyTokenRefreshException(
+                    oauthError = oauthError,
+                    message = errorMessage?.takeIf(String::isNotBlank) ?: "Spotify rejected token refresh (HTTP $status)."
+                )
+            }
+            val json = JSONObject(response)
+            SpotifyToken(
+                accessToken = json.getString("access_token"),
+                refreshToken = json.optString("refresh_token").takeIf(String::isNotBlank) ?: refreshToken,
                 expiresInSeconds = json.optLong("expires_in"),
                 scope = json.optString("scope")
             )
@@ -112,7 +159,6 @@ internal class SpotifyAuthClient(context: Context) {
     private fun urlEncode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 
     companion object {
-        // Substitua pelo Client ID público da aplicação criada no Spotify Developer Dashboard.
         const val CLIENT_ID_PLACEHOLDER = "YOUR_SPOTIFY_CLIENT_ID"
         const val REDIRECT_SCHEME = "vybz"
         const val REDIRECT_HOST = "spotify-callback"

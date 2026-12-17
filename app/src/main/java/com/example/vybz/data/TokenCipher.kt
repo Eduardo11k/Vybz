@@ -7,10 +7,8 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.AesGcmKeyManager
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 
-class TokenCipher(context: Context) {
-    private val aead: Aead
-
-    init {
+class TokenCipher(private val context: Context) {
+    private val aead: Aead by lazy {
         AeadConfig.register()
         val keysetHandle = AndroidKeysetManager.Builder()
             .withSharedPref(context, "tink_keyset", "tink_prefs")
@@ -18,7 +16,7 @@ class TokenCipher(context: Context) {
             .withMasterKeyUri("android-keystore://auth_master_key")
             .build()
             .keysetHandle
-        aead = keysetHandle.getPrimitive(Aead::class.java)
+        keysetHandle.getPrimitive(Aead::class.java)
     }
 
     fun encrypt(plaintext: String, associatedData: String): String {
