@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "53562972333",
+    "project_id": "vybz-16ff1",
+    "storage_bucket": "vybz-16ff1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:53562972333:android:db325e02c65de2a6a8ce24",
+        "android_client_info": {
+          "package_name": "com.example.vybz"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8sKd7fyxIeV7T76OZ0tmyj7-FKSifLBM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
