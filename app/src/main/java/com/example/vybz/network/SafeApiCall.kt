@@ -18,7 +18,10 @@ suspend fun <T> safeApiCall(apiCall: suspend () -> T): ApiResult<T> {
         } catch (e: HttpException) {
             val code = e.code()
             if (code == 401) {
-                ApiResult.TokenExpired
+                // Authenticator already attempted renewal. A remaining 401 can be transient,
+                // caused by revoked scopes, or caused by unreadable local credentials; do not
+                // translate it into an automatic logout here.
+                ApiResult.Error("O Spotify não aceitou a sessão. Tenta novamente ou inicia sessão outra vez.", code)
             } else {
                 val errorBody = e.response()?.errorBody()?.string()
                 val message = errorBody?.takeIf { it.isNotBlank() } ?: e.message() ?: "Erro HTTP desconhecido ($code)"

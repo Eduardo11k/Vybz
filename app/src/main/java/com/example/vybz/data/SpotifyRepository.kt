@@ -1,5 +1,6 @@
 package com.example.vybz.data
 
+import com.example.vybz.SpotifyAuthClient
 import com.example.vybz.model.AddItemsRequest
 import com.example.vybz.model.CreatePlaylistRequest
 import com.example.vybz.model.Playlist
@@ -9,22 +10,22 @@ import com.example.vybz.model.TrackSearchResponse
 import com.example.vybz.network.ApiResult
 import com.example.vybz.network.AuthInterceptor
 import com.example.vybz.network.SpotifyApiService
+import com.example.vybz.network.SpotifyAuthenticator
 import com.example.vybz.network.safeApiCall
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 class SpotifyRepository(
-    tokenStorage: AuthTokenStorage? = null,
+    tokenStorage: AuthTokenStorage,
+    authClient: SpotifyAuthClient,
     private val apiService: SpotifyApiService = Retrofit.Builder()
         .baseUrl("https://api.spotify.com/")
         .client(
-            OkHttpClient.Builder().let { builder ->
-                if (tokenStorage != null) {
-                    builder.addInterceptor(AuthInterceptor(tokenStorage))
-                }
-                builder.build()
-            }
+            OkHttpClient.Builder()
+                .addInterceptor(AuthInterceptor(tokenStorage))
+                .authenticator(SpotifyAuthenticator(tokenStorage, authClient))
+                .build()
         )
         .addConverterFactory(GsonConverterFactory.create())
         .build()

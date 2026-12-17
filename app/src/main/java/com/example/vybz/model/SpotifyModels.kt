@@ -3,7 +3,7 @@ package com.example.vybz.model
 import com.google.gson.annotations.SerializedName
 
 data class TopArtistsResponse(
-    @SerializedName("items") val items: List<Artist>
+    @SerializedName("items") val items: List<Artist?>? = null
 )
 
 data class ImageObject(
@@ -20,11 +20,11 @@ data class Artist(
 )
 
 data class TrackSearchResponse(
-    @SerializedName("tracks") val tracks: TrackPaging
+    @SerializedName("tracks") val tracks: TrackPaging? = null
 )
 
 data class TrackPaging(
-    @SerializedName("items") val items: List<Track>
+    @SerializedName("items") val items: List<Track?>? = null
 )
 
 data class Track(
