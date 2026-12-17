@@ -71,14 +71,19 @@ class WrappedCardViewModel(
                     _uiState.update { it.copy(isLoading = false, error = result.message) }
                 }
                 is ApiResult.Success -> {
-                    val artists = result.data.items
+                    val artists = result.data.items.orEmpty().filterNotNull()
                     if (artists.isNotEmpty()) {
                         _uiState.update { it.copy(isLoading = false, topArtists = artists) }
                     } else {
                         // Fallback to medium_term (6 months) if short_term is empty
                         when (val mediumResult = repository.getTopArtists(timeRange = "medium_term", limit = 5)) {
                             is ApiResult.Success -> {
-                                _uiState.update { it.copy(isLoading = false, topArtists = mediumResult.data.items) }
+                                _uiState.update {
+                                    it.copy(
+                                        isLoading = false,
+                                        topArtists = mediumResult.data.items.orEmpty().filterNotNull()
+                                    )
+                                }
                             }
                             else -> {
                                 _uiState.update { it.copy(isLoading = false, topArtists = emptyList()) }

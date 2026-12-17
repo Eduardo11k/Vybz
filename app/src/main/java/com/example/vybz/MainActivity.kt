@@ -70,7 +70,7 @@ private val Aqua = Color(0xFF47D6CF)
 class MainActivity : ComponentActivity() {
     private val authClient by lazy { SpotifyAuthClient(this) }
     private val tokenStorage by lazy { AuthTokenStorage(this) }
-    private val repository by lazy { SpotifyRepository(tokenStorage) }
+    private val repository by lazy { SpotifyRepository(tokenStorage, authClient) }
     private var uiState by mutableStateOf(AuthUiState())
     private var currentScreen by mutableStateOf("vibe")
 
@@ -138,12 +138,12 @@ class MainActivity : ComponentActivity() {
 
     private fun startSpotifyLogin() {
         if (!authClient.isConfigured) {
-            uiState = uiState.copy(error = "Configure o Client ID do Spotify em strings.xml.")
+            uiState = uiState.copy(error = "Configure your Spotify Client ID in strings.xml.")
             return
         }
         runCatching { authClient.createAuthorizationUri() }
             .onSuccess { startActivity(Intent(Intent.ACTION_VIEW, it)) }
-            .onFailure { uiState = uiState.copy(error = it.message ?: "Não foi possível iniciar o login.") }
+            .onFailure { uiState = uiState.copy(error = it.message ?: "Could not start login.") }
     }
 
     private fun handleAuthRedirect(uri: Uri) {
@@ -156,11 +156,11 @@ class MainActivity : ComponentActivity() {
         val error = uri.getQueryParameter("error")
         if (error != null) {
             authClient.clearPendingAuth()
-            uiState = uiState.copy(error = "Autorização cancelada ou recusada pelo Spotify.")
+            uiState = uiState.copy(error = "Authorization cancelled or declined by Spotify.")
             return
         }
         if (code == null || state == null) {
-            uiState = uiState.copy(error = "Resposta de autenticação inválida.")
+            uiState = uiState.copy(error = "Invalid authentication response.")
             return
         }
 
@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
                     uiState = AuthUiState(isConnected = true)
                 }
                 .onFailure { exception ->
-                    uiState = AuthUiState(error = exception.message ?: "Falha ao obter o access token.")
+                    uiState = AuthUiState(error = exception.message ?: "Failed to obtain access token.")
                 }
         }
     }
@@ -245,7 +245,7 @@ private fun SpotifyLoginScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "A tua vibe. A tua próxima playlist.",
+                "Your vibe. Your next playlist.",
                 color = Color(0xFFAFB5BC),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center
@@ -253,7 +253,7 @@ private fun SpotifyLoginScreen(
 
             Spacer(Modifier.height(34.dp))
             Text(
-                "Como te sentes hoje?",
+                "How are you feeling today?",
                 modifier = Modifier.fillMaxWidth(),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
@@ -261,11 +261,11 @@ private fun SpotifyLoginScreen(
             )
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                VibeCard("Foco", "Concentra", "♫", Violet, selectedVibe == 0,
+                VibeCard("Focus", "Concentrate", "♫", Violet, selectedVibe == 0,
                     Modifier.weight(1f)) { selectedVibe = 0 }
-                VibeCard("Treino", "Em alta", "ϟ", SpotifyGreen, selectedVibe == 1,
+                VibeCard("Workout", "High energy", "ϟ", SpotifyGreen, selectedVibe == 1,
                     Modifier.weight(1f)) { selectedVibe = 1 }
-                VibeCard("Chill", "Desacelera", "♪", Aqua, selectedVibe == 2,
+                VibeCard("Chill", "Slow down", "♪", Aqua, selectedVibe == 2,
                     Modifier.weight(1f)) { selectedVibe = 2 }
             }
 
@@ -297,9 +297,9 @@ private fun SpotifyLoginScreen(
                 }
                 Text(
                     when {
-                        state.isLoading -> "A ligar ao Spotify…"
-                        state.isConnected -> "Spotify ligado"
-                        else -> "Entrar com Spotify"
+                        state.isLoading -> "Connecting to Spotify..."
+                        state.isConnected -> "Spotify connected"
+                        else -> "Log in with Spotify"
                     },
                     fontWeight = FontWeight.Bold
                 )
@@ -307,7 +307,7 @@ private fun SpotifyLoginScreen(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                "A tua música, organizada pelo teu momento.",
+                "Your music, organized by your moment.",
                 color = Color(0xFF7E858D),
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center
@@ -406,9 +406,9 @@ private fun WeeklyPreview() {
         MiniAlbumCollage()
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text("A tua semana", color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+            Text("Your week", color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(4.dp))
-            Text("Os teus sons favoritos num só lugar", color = Color(0xFF9AA1A9), style = MaterialTheme.typography.labelSmall)
+            Text("Your favorite sounds in one place", color = Color(0xFF9AA1A9), style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(7.dp))
             SoundWave(Modifier.fillMaxWidth().height(19.dp))
         }

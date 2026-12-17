@@ -54,10 +54,10 @@ fun VibePlaylistScreen(
     val context = LocalContext.current
 
     val subVibesMap = mapOf(
-        "Foco" to listOf("Deep Focus", "Ambient Study", "Classical Flow"),
-        "Treino" to listOf("Cardio Beast", "Heavy Metal Gym", "EDM Power"),
+        "Focus" to listOf("Deep Focus", "Ambient Study", "Classical Flow"),
+        "Workout" to listOf("Cardio Beast", "Heavy Metal Gym", "EDM Power"),
         "Chill" to listOf("Lo-Fi Beats", "Acoustic Sunset", "Late Night Jazz"),
-        "Festa" to listOf("Club Hits", "Latin Heat", "Retro Dance")
+        "Party" to listOf("Club Hits", "Latin Heat", "Retro Dance")
     )
 
     val currentSubVibes = subVibesMap[uiState.selectedVibe] ?: listOf("Default")
@@ -119,7 +119,7 @@ fun VibePlaylistScreen(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        "Gerador Inteligente por Vibe",
+                        "Intelligent Vibe Generator",
                         color = Color(0xFFAFB5BC),
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -128,18 +128,16 @@ fun VibePlaylistScreen(
                     Button(
                         onClick = onNavigateToWrapped,
                         shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF171B20))
                     ) {
-                        Text("Wrapped", color = SpotifyGreen, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Wrapped", color = SpotifyGreen, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = onLogout,
                         shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A1519))
                     ) {
-                        Text("Sair", color = Color(0xFFFF8585), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Logout", color = Color(0xFFFF8585), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -148,7 +146,7 @@ fun VibePlaylistScreen(
 
             // Main Vibe Selector Grid
             Text(
-                "Seleciona o teu Momento",
+                "Select Your Moment",
                 modifier = Modifier.fillMaxWidth(),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
@@ -156,7 +154,7 @@ fun VibePlaylistScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            val vibes = listOf("Foco", "Treino", "Chill", "Festa")
+            val vibes = listOf("Focus", "Workout", "Chill", "Party")
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -164,14 +162,14 @@ fun VibePlaylistScreen(
                 vibes.forEach { vibe ->
                     val selected = uiState.selectedVibe == vibe
                     val accent = when (vibe) {
-                        "Foco" -> Violet
-                        "Treino" -> SpotifyGreen
+                        "Focus" -> Violet
+                        "Workout" -> SpotifyGreen
                         "Chill" -> Aqua
                         else -> PinkAccent
                     }
                     val symbol = when (vibe) {
-                        "Foco" -> "♫"
-                        "Treino" -> "ϟ"
+                        "Focus" -> "♫"
+                        "Workout" -> "ϟ"
                         "Chill" -> "♪"
                         else -> "★"
                     }
@@ -202,7 +200,7 @@ fun VibePlaylistScreen(
 
             // Internal Roller / Sub-Vibe Selector ("Roleta Interna")
             Text(
-                "Sub-Vibe (Roleta de Humor)",
+                "Sub-Vibe (Mood Roller)",
                 modifier = Modifier.fillMaxWidth(),
                 color = Color.White,
                 style = MaterialTheme.typography.titleSmall,
@@ -270,7 +268,7 @@ fun VibePlaylistScreen(
                     CircularProgressIndicator(color = SpotifyGreen)
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        uiState.statusMessage ?: "A criar playlist inteligente...",
+                        uiState.statusMessage ?: "Creating smart playlist...",
                         color = Color.White,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
@@ -283,7 +281,7 @@ fun VibePlaylistScreen(
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = SpotifyGreen, contentColor = Color(0xFF07130B))
                 ) {
-                    Text("Gerar Playlist ${uiState.selectedVibe} (${uiState.selectedSubVibe})", fontWeight = FontWeight.Bold)
+                    Text("Generate ${uiState.selectedVibe} (${uiState.selectedSubVibe}) Playlist", fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -298,7 +296,7 @@ fun VibePlaylistScreen(
                         modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Playlist Inteligente Criada! ♫", color = SpotifyGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text("Smart Playlist Created! ♫", color = SpotifyGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(playlist.name, color = Color.White, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(12.dp))
@@ -310,7 +308,7 @@ fun VibePlaylistScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF28313A))
                         ) {
-                            Text("Abrir no Spotify", color = Color.White)
+                            Text("Open in Spotify", color = Color.White)
                         }
                     }
                 }
